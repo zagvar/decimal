@@ -1,6 +1,6 @@
 {
   "name": "@zagvar/decimal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Strict canonical decimal-string contracts and exact arithmetic for trading systems.",
   "license": "MIT",
   "type": "module",
@@ -16,7 +16,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public"
