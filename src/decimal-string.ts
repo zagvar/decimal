@@ -25,6 +25,8 @@ const canonicalSignedDecimalPattern =
 
 const editableUnsignedDecimalPattern = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
+const decimalLiteralPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
 export const decimalStringSchema = z
   .string()
   .max(maxDecimalLength)
@@ -74,6 +76,26 @@ export function normalizeDecimalInput(value: string): DecimalString {
       ? integer
       : `${integer}.${normalizedFraction}`,
   );
+}
+
+/**
+ * Converts a JSON-compatible decimal literal into a canonical signed decimal.
+ *
+ * This accepts source representations such as "2.370" and "1e-6", then
+ * removes formatting that is not valid in the public canonical contract.
+ */
+export function canonicalizeDecimalLiteral(value: string): SignedDecimalString {
+  return toSignedDecimalString(parseDecimalLiteral(value));
+}
+
+/**
+ * Converts a non-negative JSON-compatible decimal literal into a canonical
+ * unsigned decimal.
+ */
+export function canonicalizeUnsignedDecimalLiteral(
+  value: string,
+): DecimalString {
+  return toDecimalString(parseDecimalLiteral(value));
 }
 
 export function decimalScale(value: SignedDecimalString): number {
@@ -190,4 +212,14 @@ function normalizeBigOutput(value: Big): string {
 
 function toBig(value: SignedDecimalString): Big {
   return new Big(signedDecimalStringSchema.parse(value));
+}
+
+function parseDecimalLiteral(value: string): Big {
+  if (!decimalLiteralPattern.test(value)) {
+    throw new RangeError(
+      "Expected a JSON-compatible decimal literal without whitespace or leading zeros.",
+    );
+  }
+
+  return new Big(value);
 }

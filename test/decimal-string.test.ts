@@ -2,6 +2,8 @@ import Big from "big.js";
 import { describe, expect, it } from "vitest";
 import {
   addDecimals,
+  canonicalizeDecimalLiteral,
+  canonicalizeUnsignedDecimalLiteral,
   compareDecimals,
   decimalScale,
   decimalStringSchema,
@@ -97,5 +99,16 @@ describe("decimal strings", () => {
   it("calculates decimal scale", () => {
     expect(decimalScale("-195.75")).toBe(2);
     expect(decimalScale("0.000001")).toBe(6);
+  });
+
+  it("canonicalizes lossless JSON decimal literals", () => {
+    expect(canonicalizeDecimalLiteral("2.370")).toBe("2.37");
+    expect(canonicalizeDecimalLiteral("1e-6")).toBe("0.000001");
+    expect(canonicalizeDecimalLiteral("-0")).toBe("0");
+    expect(canonicalizeUnsignedDecimalLiteral("100.00")).toBe("100");
+
+    expect(() => canonicalizeDecimalLiteral("01")).toThrow();
+    expect(() => canonicalizeDecimalLiteral(" 1")).toThrow();
+    expect(() => canonicalizeUnsignedDecimalLiteral("-0.5")).toThrow();
   });
 });
