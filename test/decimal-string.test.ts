@@ -60,6 +60,14 @@ describe("decimal strings", () => {
     );
   });
 
+  it.each(["", " ", "abc", "--1"])(
+    "returns validation failures for malformed refined input %s",
+    (value) => {
+      expect(positiveDecimalStringSchema.safeParse(value).success).toBe(false);
+      expect(negativeDecimalStringSchema.safeParse(value).success).toBe(false);
+    },
+  );
+
   it("normalizes complete editable unsigned input", () => {
     expect(normalizeDecimalInput("1.20")).toBe("1.2");
     expect(normalizeDecimalInput("0.000")).toBe("0");
@@ -110,5 +118,29 @@ describe("decimal strings", () => {
     expect(() => canonicalizeDecimalLiteral("01")).toThrow();
     expect(() => canonicalizeDecimalLiteral(" 1")).toThrow();
     expect(() => canonicalizeUnsignedDecimalLiteral("-0.5")).toThrow();
+  });
+
+  it("bounds source literals and their canonical expansion", () => {
+    expect(canonicalizeDecimalLiteral("1e127")).toBe(`1${"0".repeat(127)}`);
+
+    expect(canonicalizeDecimalLiteral("1e-126")).toBe(`0.${"0".repeat(125)}1`);
+
+    expect(canonicalizeDecimalLiteral("-1e126")).toBe(`-1${"0".repeat(126)}`);
+
+    expect(() => canonicalizeDecimalLiteral("1e128")).toThrow(RangeError);
+    expect(() => canonicalizeDecimalLiteral("1e-127")).toThrow(RangeError);
+    expect(() => canonicalizeDecimalLiteral("-1e127")).toThrow(RangeError);
+
+    expect(() => canonicalizeDecimalLiteral(`1.${"0".repeat(127)}`)).toThrow(
+      RangeError,
+    );
+
+    expect(() => canonicalizeDecimalLiteral("1e1000000000")).toThrow(
+      RangeError,
+    );
+
+    expect(() => canonicalizeDecimalLiteral("1e-1000000000")).toThrow(
+      RangeError,
+    );
   });
 });

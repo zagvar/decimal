@@ -6,6 +6,10 @@ trading systems.
 Use canonical base-10 strings at system boundaries instead of JavaScript
 floating-point numbers.
 
+Canonical values and incoming JSON decimal literals are limited to 128
+characters. Exponent notation is accepted by the literal canonicalizers only
+when its expanded canonical representation also fits that limit.
+
 ```ts
 import { multiplyDecimals, positiveDecimalStringSchema } from "@zagvar/decimal";
 
