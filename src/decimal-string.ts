@@ -37,8 +37,9 @@ export const decimalStringSchema = z
 
 export const nonNegativeDecimalStringSchema = decimalStringSchema;
 
+/** Runtime schema for a canonical unsigned decimal greater than zero. */
 export const positiveDecimalStringSchema = decimalStringSchema.refine(
-  (value) => new Big(value).gt(0),
+  (value) => value !== "0",
   { message: "Expected a positive decimal string." },
 );
 
@@ -50,8 +51,9 @@ export const signedDecimalStringSchema = z
       "Expected a canonical decimal string without exponent notation, trailing zeros, or negative zero.",
   });
 
+/** Runtime schema for a canonical decimal less than zero. */
 export const negativeDecimalStringSchema = signedDecimalStringSchema.refine(
-  (value) => new Big(value).lt(0),
+  (value) => value.startsWith("-"),
   { message: "Expected a negative decimal string." },
 );
 
@@ -215,11 +217,45 @@ function toBig(value: SignedDecimalString): Big {
 }
 
 function parseDecimalLiteral(value: string): Big {
-  if (!decimalLiteralPattern.test(value)) {
+  if (value.length > maxDecimalLength || !decimalLiteralPattern.test(value)) {
     throw new RangeError(
-      "Expected a JSON-compatible decimal literal without whitespace or leading zeros.",
+      `Expected a JSON-compatible decimal literal of at most ${maxDecimalLength} characters without whitespace or leading zeros.`,
     );
   }
 
-  return new Big(value);
+  const parsed = new Big(value);
+
+  if (getFixedDecimalLength(parsed) > maxDecimalLength) {
+    throw new RangeError(
+      `Expected a decimal literal whose canonical representation is at most ${maxDecimalLength} characters.`,
+    );
+  }
+
+  return parsed;
+}
+
+/**
+ * Calculates the size of Big.js `toFixed()` output without constructing it.
+ *
+ * This prevents a compact literal such as `1e1000000000` from allocating an
+ * enormous expanded string before the canonical length limit is enforced.
+ */
+function getFixedDecimalLength(value: Big): number {
+  if (value.c[0] === 0) {
+    return 1;
+  }
+
+  const signLength = value.s < 0 ? 1 : 0;
+
+  if (value.e < 0) {
+    return signLength + 2 + (-value.e - 1) + value.c.length;
+  }
+
+  const integerLength = value.e + 1;
+
+  if (integerLength >= value.c.length) {
+    return signLength + integerLength;
+  }
+
+  return signLength + value.c.length + 1;
 }
